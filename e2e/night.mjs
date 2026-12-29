@@ -177,13 +177,16 @@ try {
   await button(jo, "Save and go to the table").tap();
   await link(jo, /Aged gouda.*You gave 4\.25/).waitFor();
 
-  // With no signal at all, moving around shows a page that reconnects itself.
+  // With no signal at all, opening a cheese shows a page that reconnects
+  // itself and then opens that cheese.
   await jo.evaluate(() => navigator.serviceWorker.ready);
   await jo.context().setOffline(true);
-  await link(jo, "Mine").tap();
+  await link(jo, /Comté/).tap();
   await heading(jo, "Reconnecting");
   await shot(jo, "09-reconnecting");
   await jo.context().setOffline(false);
+  await heading(jo, "Comté");
+  await link(jo, "Back to the table").first().tap();
   await heading(jo, "8 left to score");
 
   // Everyone scores in a different order at the same time, and the app
