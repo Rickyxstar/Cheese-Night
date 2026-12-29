@@ -1,0 +1,257 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd23f">
+<title>{{.Title}}</title>
+<link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="{{asset "app.js"}}" defer></script>
+</head>
+<body{{with .Guest}} data-guest="{{.ID}}" data-phase="{{$.Phase}}/{{$.Night}}" data-v="{{$.V}}" data-live="{{$.Live}}"{{end}}>
+{{end}}
+
+{{define "foot"}}{{if .Tab}}<nav aria-label="Main">
+<a href="/"{{if eq .Tab "table"}} aria-current="page"{{end}}>{{if eq .Phase "shared"}}Results{{else}}Table{{end}}</a>
+<a href="/mine"{{if eq .Tab "mine"}} aria-current="page"{{end}}>Mine</a>
+{{if .Guest.IsHost}}<a href="/host"{{if eq .Tab "host"}} aria-current="page"{{end}}>Host</a>{{end}}
+</nav>{{end}}
+</body>
+</html>
+{{end}}
+
+{{define "problem"}}{{with .Error}}<p class="problem" role="alert">{{.}}</p>{{end}}{{end}}
+
+{{define "wedge"}}<svg viewBox="0 0 200 110" aria-hidden="true" class="pic"><path d="M8 52 L150 6 Q192 24 190 54 L190 102 L8 102 Z" fill="#fff"/><path d="M8 52 L150 6 Q192 24 190 54 Z" fill="#1b1b3a" fill-opacity=".16"/><g fill="#1b1b3a" fill-opacity=".25"><circle cx="58" cy="78" r="11"/><circle cx="118" cy="72" r="8"/><circle cx="154" cy="84" r="10"/></g></svg>{{end}}
+
+{{define "slices"}}<svg viewBox="0 0 200 110" aria-hidden="true" class="pic"><circle cx="136" cy="56" r="48" fill="#fff"/><circle cx="68" cy="56" r="48" fill="#b32a21"/><circle cx="68" cy="56" r="42" fill="#d9574c"/><g fill="#fff"><circle cx="52" cy="40" r="7"/><circle cx="82" cy="50" r="9"/><circle cx="58" cy="74" r="8"/></g></svg>{{end}}
+
+{{define "login"}}{{template "head" .}}
+<main class="yellow">
+<svg viewBox="0 0 390 330" aria-hidden="true" class="hero"><ellipse cx="200" cy="288" rx="185" ry="26" fill="#17308c"/><path d="M28 178 L300 62 Q372 98 366 170 Z" fill="#ffe58a"/><path d="M366 170 L366 274 L28 274 L28 178 Z" fill="#ffd23f"/><g fill="#e09a0c"><circle cx="110" cy="226" r="24"/><circle cx="214" cy="206" r="15"/><circle cx="278" cy="238" r="21"/><path d="M160 274 a22 22 0 0 1 44 0 Z"/></g><ellipse cx="258" cy="120" rx="24" ry="9" fill="#f4c542"/></svg>
+<form method="post" action="/login" class="pad stack">
+<h1 class="big">Cheese Night</h1>
+<p>Enter the email your host has for you and we'll send a sign-in link.</p>
+<label for="email">Email</label>
+<input id="email" name="email" type="email" autocomplete="email" autocapitalize="off" maxlength="254" required placeholder="you@example.com" value="{{with .Data}}{{.}}{{end}}">
+{{template "problem" .}}
+<button class="dark">Send my link</button>
+</form>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "code"}}{{template "head" .}}
+<main class="yellow middle pad stack">
+<svg viewBox="0 0 160 110" aria-hidden="true" class="mail"><rect x="4" y="4" width="152" height="102" rx="10" fill="#fff"/><path d="M4 14 L80 68 L156 14" fill="none" stroke="#1b1b3a" stroke-width="5"/><circle cx="80" cy="66" r="19" fill="#2347c5"/></svg>
+<h1>Check your email</h1>
+<p>If that address is on the guest list, a link is on its way. It works once and expires in 15 minutes.</p>
+<form method="post" action="/code" class="stack">
+<label for="code">Or type the six-digit code from the email</label>
+<input id="code" name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000">
+{{template "problem" .}}
+<button class="dark">Sign in</button>
+</form>
+<p>Nothing after a minute? Check your spam folder, or ask the host to show you a sign-in QR code.</p>
+<a class="quiet" href="/">Use a different email</a>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "link"}}{{template "head" .}}
+<main class="yellow middle pad stack">
+<h1 class="big">Hi, {{.Data.Name}}</h1>
+<p>You're one tap away from the cheese.</p>
+<form method="post" action="/in">
+<input type="hidden" name="t" value="{{.Data.Token}}">
+<button class="dark">Sign in</button>
+</form>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "message"}}{{template "head" .}}
+<main class="yellow middle pad stack">
+<h1>Hold on</h1>
+<p>{{.Data}}</p>
+<a class="button dark" href="/">Go to the start</a>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "row"}}<span class="dot {{tint .Number}}">{{if .Number}}{{.Number}}{{end}}</span><span class="name">{{.Name}}</span>{{end}}
+
+{{define "rows"}}{{$open := eq .Phase "score"}}<ul class="list">
+{{range .Rows}}<li>{{if .Own}}<div class="row">{{template "row" .}}<span class="status">You brought this</span></div>
+{{else if $open}}<a class="row" href="/items/{{.Number}}">{{template "row" .}}<span class="status{{if not .Scored}} todo{{end}}" data-draft="{{.Number}}">{{if .Scored}}You gave {{.Mine}}{{else}}Score it{{end}}</span></a>
+{{else}}<div class="row">{{template "row" .}}<span class="status">{{if .Scored}}You gave {{.Mine}}{{end}}</span></div>{{end}}</li>
+{{else}}<li class="row none">Nothing here yet</li>{{end}}
+</ul>{{end}}
+
+{{define "table"}}{{template "head" .}}{{$d := .Data}}
+<main>
+<header class="yellow pad">
+{{if eq .Phase "bring"}}<h1>Tonight's table</h1>
+<p>Scoring opens when the host says so.{{if $d.Missing}} You still have {{$d.Missing}} to name in <a href="/mine">Mine</a>.{{end}}</p>
+{{else if eq .Phase "score"}}<h1>{{if $d.Left}}{{$d.Left}} left to score{{else}}All scored{{end}}</h1>
+<p>{{if $d.Left}}Score them in any order, and change a score any time until scoring closes.{{else}}You can still change a score until the host closes scoring.{{end}}</p>
+<svg class="bar" role="img" aria-label="{{$d.Done}} of {{$d.Total}} scored"><rect width="100%" height="100%" fill="#fff"/><rect width="{{pct $d.Done $d.Total}}" height="100%" fill="#2347c5"/></svg>
+{{else}}<h1>Scoring is closed</h1>
+<p>The results are ready on your Host tab.</p>{{end}}
+</header>
+<section class="pad"><h2>Cheeses</h2>{{template "rows" (rows .Phase $d.Cheeses)}}<h2>Meats</h2>{{template "rows" (rows .Phase $d.Meats)}}</section>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "mine"}}{{template "head" .}}{{$locked := ne .Phase "bring"}}
+<main>
+<header class="yellow pad"><h1>What you brought</h1>
+<p>{{if $locked}}Scoring has started, so these can't change. Ask the host if something is wrong.{{else}}Two cheeses and one meat. You and your partner share this list.{{end}}</p></header>
+<form method="post" action="/mine" class="pad stack">
+{{range .Data}}<label for="item{{.Slot}}">{{.Label}}</label>
+<input id="item{{.Slot}}" name="item{{.Slot}}" value="{{.Name}}" maxlength="60" autocomplete="off" placeholder="Name on the label"{{if $locked}} disabled{{end}}>{{end}}
+{{template "problem" .}}
+{{if not $locked}}<button>Put them on the table</button>{{end}}
+</form>
+<form method="post" action="/logout" class="pad"><button class="quiet">Sign out {{.Guest.Name}}</button></form>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "score"}}{{template "head" .}}{{$it := .Data.Item}}
+<main>
+<header class="item {{tint $it.Number}}">
+<a class="pill" href="/" aria-label="Back to the table">Table</a>
+{{if $it.Meat}}{{template "slices"}}{{else}}{{template "wedge"}}{{end}}
+<p>Number {{$it.Number}}</p><h1>{{$it.Name}}</h1>
+</header>
+<form method="post" action="/items/{{$it.Number}}" class="pad scorecard" data-item="{{$it.Number}}">
+{{range .Data.Categories}}{{$c := .}}<fieldset><legend>{{.Label}}</legend><span class="word" aria-hidden="true"></span>
+<div class="marks">{{range $v := marks}}<label><input type="radio" name="{{$c.Field}}" value="{{$v}}" required{{if eq $v $c.Mark}} checked{{end}} aria-label="{{$c.Label}} {{$v}} out of 5"><span aria-hidden="true">{{$v}}</span></label>{{end}}</div></fieldset>
+{{end}}<label for="note">Private note (optional)</label>
+<input id="note" name="note" maxlength="140" autocomplete="off" placeholder="Nutty, a bit crunchy" value="{{.Data.Score.Note}}">
+<p class="problem" role="alert" hidden></p>
+<button data-ready="Save and go to the table" data-wait="Rate all four to save">Save and go to the table</button>
+<a class="button line" href="/" data-back="Back to the table" data-later="Finish later, back to the table">Back to the table</a>
+</form>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "wait"}}{{template "head" .}}
+<main class="blue middle pad stack">
+<svg viewBox="0 0 342 230" aria-hidden="true" class="wide"><path d="M120 206 L222 206 L238 226 L104 226 Z" fill="#17308c"/><rect width="342" height="204" rx="14" fill="#1b1b3a"/><rect x="12" y="12" width="318" height="180" rx="6" fill="#ffd23f"/><path d="M86 106 L220 52 Q258 70 256 104 L256 154 L86 154 Z" fill="#f4b41a"/><path d="M86 106 L220 52 Q258 70 256 104 Z" fill="#fff0b8"/><g fill="#c98500"><circle cx="128" cy="130" r="11"/><circle cx="180" cy="124" r="8"/><circle cx="222" cy="134" r="10"/></g></svg>
+<h1 class="big">Eyes on the TV</h1>
+<p>Scoring is closed and the host is announcing the results. The full scores will open here afterwards.</p>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "ranked"}}<ul class="list">{{range .}}<li class="row"><span class="dot {{if eq .Place 1}}win{{else}}t0{{end}}">{{if .Place}}{{.Place}}{{else}}–{{end}}</span><span class="name">{{.Name}}<small>{{.Couple}}{{if and .Cards (not .Eligible)}}, too few scorecards to place{{end}}</small></span><span class="status total">{{if .Cards}}{{rat .Total}}{{else}}Not scored{{end}}</span></li>{{end}}</ul>{{end}}
+
+{{define "results"}}{{template "head" .}}
+<main>
+<header class="yellow pad"><h1>Final scores</h1><p>Cheeses and meats are averages out of 5, best first.</p></header>
+<section class="pad">
+<h2>Couples, out of 15</h2><ul class="list">{{range .Data.Couples}}<li class="row"><span class="dot {{if eq .Place 1}}win{{else}}t0{{end}}">{{if .Place}}{{.Place}}{{else}}–{{end}}</span><span class="name">{{.Name}}</span><span class="status total">{{rat .Total}}</span></li>{{end}}</ul>
+<h2>Cheeses</h2>{{template "ranked" .Data.Cheeses}}
+<h2>Meats</h2>{{template "ranked" .Data.Meats}}
+</section>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "host"}}{{template "head" .}}{{$d := .Data}}
+<main>
+<header class="blue pad stack">
+{{if eq .Phase "bring"}}<h1>Setting the table</h1>
+<p>Opening the scoring locks what everyone brought.</p>
+<a class="button sun" href="/host/phase/open">Open the scoring</a>
+{{else if eq .Phase "score"}}<h1>Scoring is open</h1>
+<p>Closing is final. After that, nobody can change a score.</p>
+<a class="button sun" href="/host/phase/close">Close the scoring</a>
+{{if not $d.Scores}}<a class="button ghost" href="/host/phase/undo">Opened too early? Go back</a>{{end}}
+{{else if eq .Phase "closed"}}<h1>Scoring is closed</h1>
+<p>Only you can see the results. Guests get them when you finish the reveal and share them.</p>
+<a class="button sun" href="/reveal">Go to the reveal</a>
+{{else}}<h1>Results are shared</h1>
+<p>Everyone can now see the final scores on their own phone.</p>
+<a class="button sun" href="/reveal">Replay the reveal</a>
+<a class="button ghost" href="/host/phase/new">Start a new night</a>{{end}}
+</header>
+<section class="pad stack">
+<div class="pair"><a class="button line" href="/host/qr">Join QR code</a><a class="button line" href="/host/items">Fix an entry</a></div>
+<h2>Guest list</h2>
+<p class="soft">You see how many each person has scored, never the scores.</p>
+<ul class="list">{{range $d.Guests}}<li class="guest"><div class="row"><span class="name">{{.Name}}<small>{{.Email}}{{if eq .MailStatus "failed"}} · <b>email failed</b>{{end}}</small></span>
+<svg class="bar" aria-hidden="true"><rect width="100%" height="100%" fill="#e4e4ee"/><rect width="{{pct .Done .Total}}" height="100%" fill="#2347c5"/></svg><span class="status">{{.Done}}/{{.Total}}</span></div>
+{{if not .IsHost}}<div class="acts"><form method="post" action="/host/guests/{{.ID}}/link"><button class="quiet">Sign-in QR</button></form><a class="quiet" href="/host/guests/{{.ID}}/remove">Remove</a></div>{{end}}</li>{{end}}</ul>
+<h2>Approve a guest</h2>
+<form method="post" action="/host/guests" class="stack">
+<label for="name">Name</label><input id="name" name="name" maxlength="24" autocomplete="off" required value="{{$d.Name}}">
+<label for="guest-email">Email</label><input id="guest-email" name="email" type="email" maxlength="254" autocomplete="off" autocapitalize="off" required value="{{$d.Email}}">
+<label for="partner">Comes with</label><select id="partner" name="partner"><option value="">New couple</option>{{range $d.Partners}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+{{template "problem" .}}
+<button class="dark">Add to the list</button>
+</form>
+</section>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "hostitems"}}{{template "head" .}}
+<main>
+<header class="yellow pad"><h1>What everyone brought</h1><p>This shows who brought what, so look away if you'd rather not know before you score.</p></header>
+<section class="pad stack">{{template "problem" .}}
+{{$bring := eq .Phase "bring"}}{{$score := eq .Phase "score"}}
+{{range .Data}}{{$couple := .ID}}<form method="post" action="/host/items" class="stack card"><h2>{{.Name}}</h2><input type="hidden" name="couple" value="{{.ID}}">
+{{range .Slots}}<label for="c{{$couple}}-{{.Slot}}">{{.Label}}{{if .Number}}, number {{.Number}}{{end}}</label>
+<div class="pair"><input id="c{{$couple}}-{{.Slot}}" name="item{{.Slot}}" value="{{.Name}}" maxlength="60" autocomplete="off"{{if not (or $bring $score)}} disabled{{end}}>{{if and $score .Number}}<a class="quiet" href="/host/items/{{.Number}}/remove">Remove</a>{{end}}</div>{{end}}
+{{if or $bring $score}}<button class="dark">Save</button>{{end}}</form>{{end}}
+<a class="button line" href="/host">Back to host</a>
+</section>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "confirm"}}{{template "head" .}}
+<main class="blue middle pad stack">
+<h1>{{.Data.Title}}</h1>
+<p>{{.Data.Text}}</p>
+{{with .Data.List}}<ul class="plain">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<form method="post" action="{{.Data.Action}}" class="stack">
+{{with .Data.Type}}<label for="typed">Type {{.}} to go ahead</label><input id="typed" name="typed" autocomplete="off" autocapitalize="off" required>{{end}}
+{{template "problem" .}}
+<button class="sun">{{.Data.Button}}</button>
+</form>
+<a class="button ghost" href="{{.Data.Back}}">Cancel</a>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "qr"}}{{template "head" .}}
+<main class="yellow middle pad stack center">
+<h1>{{.Data.Heading}}</h1>
+<svg class="qr" viewBox="0 0 {{.Data.Size}} {{.Data.Size}}" role="img" aria-label="QR code" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="{{.Data.Path}}" fill="#000"/></svg>
+<p>{{.Data.Text}}</p>
+{{with .Data.URL}}<p class="url">{{.}}</p>{{end}}
+<a class="button dark noprint" href="/host">Done</a>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "reveal"}}{{template "head" .}}{{$d := .Data}}
+<main class="reveal {{$d.Style}}">
+<div class="middle pad stack">
+<p class="place">{{$d.Place}}</p>
+<h1 class="{{if gt (len $d.Names) 1}}several{{else}}huge{{end}}">{{range $d.Names}}<span>{{.}}</span>{{end}}</h1>
+{{with $d.By}}<p>{{.}}</p>{{end}}
+{{if $d.Score}}<p class="score"><b>{{$d.Score}}</b> {{$d.OutOf}}</p>{{end}}
+{{with $d.Bars}}<ul class="bars">{{range .}}<li><span>{{.Label}}</span><svg class="bar" aria-hidden="true"><rect width="100%" height="100%" class="track"/><rect width="{{.Width}}" height="100%" fill="currentColor"/></svg><span>{{.Value}}</span></li>{{end}}</ul>{{end}}
+</div>
+<div class="steps pad">
+{{if $d.Step}}<a class="button ghost" href="/reveal?step={{$d.Prev}}">Back</a>{{end}}
+{{if $d.Next}}<a class="button solid" href="/reveal?step={{$d.Next}}">{{$d.NextTxt}}</a>
+{{else if eq .Phase "closed"}}<form method="post" action="/host/phase/share"><button class="solid">Share with everyone</button></form>
+{{else}}<a class="button solid" href="/">See all the scores</a>{{end}}
+</div>
+</main>
+{{template "foot" .}}{{end}}
+
+{{define "email"}}<!doctype html><html lang="en"><body style="margin:0;background:#ffd23f;color:#1b1b3a;font:17px/1.5 'Trebuchet MS',sans-serif"><div style="max-width:440px;margin:0 auto;padding:32px 24px">
+<h1 style="margin:0 0 12px;font-size:32px;line-height:1.1">Hi, {{.Name}}</h1>
+<p style="margin:0 0 20px">Tap to sign in to Cheese Night.</p>
+<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:#1b1b3a;color:#ffffff;font-weight:bold;text-decoration:none;padding:16px 28px;border-radius:12px">Sign in</a></p>
+<p style="margin:0 0 6px">If it opens in the wrong browser, type this code on the page where you asked for the link:</p>
+<p style="margin:0 0 24px;font-size:32px;font-weight:bold;letter-spacing:6px">{{.Code}}</p>
+<p style="margin:0;font-size:15px">The link and code work once and expire in 15 minutes. If you didn't ask for this, you can ignore it.</p>
+</div></body></html>{{end}}
